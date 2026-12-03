@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squashy — Bugs in. Jira-ready reports out.</title>
+<meta name="description" content="Squashy turns messy bug notes into clean, Jira-ready bug reports in seconds. Made in Sri Lanka for QA teams.">
+<meta name="theme-color" content="#0B1026">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0B1026; --navy2:#131A3D; --navy3:#1C2452; --line:#2A336A;
+  --red:#FF3B47; --red2:#FF6B5B; --cream:#FFF4E0; --yellow:#FFC857;
+  --green:#3DDC97; --muted:#9AA3C7;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--navy);color:var(--cream);line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+
+/* background glow */
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.glow span{position:absolute;border-radius:50%;filter:blur(90px);opacity:.45;animation:drift 18s ease-in-out infinite alternate}
+.glow span:nth-child(1){width:520px;height:520px;background:#FF3B47;top:-160px;right:-120px}
+.glow span:nth-child(2){width:420px;height:420px;background:#3B4CFF;bottom:-140px;left:-120px;animation-delay:-6s;opacity:.35}
+.glow span:nth-child(3){width:260px;height:260px;background:#FFC857;top:40%;left:45%;animation-delay:-12s;opacity:.15}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
+.grid-bg{position:fixed;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(11,16,38,.7);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:1.45rem;letter-spacing:-.02em}
+.logo svg{width:34px;height:34px}
+.nav-links{display:flex;gap:28px;font-size:.95rem;color:var(--muted)}
+.nav-links a:hover{color:var(--cream)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font-family:var(--body);font-weight:600;font-size:1rem;border-radius:999px;padding:14px 26px;transition:transform .2s,box-shadow .2s,background .2s}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 10px 30px -8px rgba(255,59,71,.7)}
+.btn-red:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px rgba(255,59,71,.85)}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--cream);border:1px solid rgba(255,255,255,.12)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-sm{padding:9px 18px;font-size:.88rem}
+#installBtn{display:none}
+
+/* hero */
+.hero{padding:72px 0 90px}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.3);color:var(--yellow);font-size:.85rem;font-weight:500;margin-bottom:22px}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(61,220,151,.2);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(61,220,151,0)}}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.8rem,6.4vw,5.2rem);line-height:.98;letter-spacing:-.035em;margin-bottom:22px}
+h1 .strike{position:relative;color:var(--muted)}
+h1 .strike::after{content:"";position:absolute;left:-4px;right:-4px;top:54%;height:6px;background:var(--red);border-radius:4px;transform:scaleX(0);transform-origin:left;animation:strike .6s .9s forwards cubic-bezier(.7,0,.3,1)}
+@keyframes strike{to{transform:scaleX(1)}}
+h1 .hl{background:linear-gradient(100deg,var(--red),var(--yellow));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:1.18rem;color:#C9CFEA;max-width:520px;margin-bottom:34px}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap}
+.stats{display:flex;gap:34px;margin-top:44px}
+.stats b{display:block;font-family:var(--display);font-size:1.9rem;font-weight:800;color:var(--cream)}
+.stats span{font-size:.85rem;color:var(--muted)}
+
+/* mascot */
+.mascot-stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:420px}
+.mascot{width:min(340px,80vw);cursor:pointer;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45));transition:transform .2s}
+.mascot.jiggle{animation:jiggle .5s ease}
+@keyframes bob{50%{transform:translateY(-14px) rotate(-2deg)}}
+@keyframes jiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg) scale(1.05)}40%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+.mascot .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.mascot .ant{transform-box:fill-box;transform-origin:bottom center;animation:wiggle 2.4s ease-in-out infinite}
+.mascot .ant.r{animation-delay:-1.2s}
+@keyframes wiggle{50%{transform:rotate(8deg)}}
+.bubble{position:absolute;top:6px;left:-10px;max-width:250px;background:var(--cream);color:var(--navy);padding:14px 18px;border-radius:20px 20px 20px 4px;font-weight:600;font-size:1rem;line-height:1.35;box-shadow:0 20px 40px -10px rgba(0,0,0,.5);transform-origin:bottom left;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;z-index:2;min-height:50px}
+.bubble::after{content:"";position:absolute;bottom:-10px;left:18px;border:10px solid transparent;border-top-color:var(--cream);border-left-color:var(--cream)}
+.bubble .caret{display:inline-block;width:2px;height:1em;background:var(--navy);vertical-align:-2px;margin-left:2px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.spark{position:absolute;font-size:1.4rem;animation:float 6s ease-in-out infinite;opacity:.8}
+@keyframes float{50%{transform:translateY(-18px)}}
+
+/* sections */
+section{padding:100px 0}
+.eyebrow{font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red2);margin-bottom:12px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.2vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin-bottom:16px}
+.sub{color:var(--muted);font-size:1.08rem;max-width:580px}
+.head{margin-bottom:52px}
+.center{text-align:center}.center .sub{margin:0 auto}
+
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{position:relative;background:linear-gradient(180deg,var(--navy2),rgba(19,26,61,.6));border:1px solid var(--line);border-radius:24px;padding:32px;overflow:hidden;transition:transform .3s,border-color .3s}
+.card:hover{transform:translateY(-6px);border-color:rgba(255,59,71,.5)}
+.card::before{content:"";position:absolute;width:200px;height:200px;border-radius:50%;background:var(--red);filter:blur(80px);opacity:0;top:-80px;right:-80px;transition:opacity .4s}
+.card:hover::before{opacity:.35}
+.ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:1.6rem;margin-bottom:22px;background:rgba(255,59,71,.12);border:1px solid rgba(255,59,71,.3)}
+.card h3{font-family:var(--display);font-size:1.4rem;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.card p{color:var(--muted);font-size:.98rem}
+.card .tag{display:inline-block;margin-top:18px;font-family:var(--mono);font-size:.75rem;color:var(--yellow)}
+
+/* demo */
+.demo-box{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:var(--navy2);border:1px solid var(--line);border-radius:28px;padding:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.panel{background:var(--navy);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column}
+.panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-family:var(--mono);font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.dots i:nth-child(2){background:#FEBC2E}.dots i:nth-child(3){background:#28C840}
+textarea{flex:1;min-height:150px;resize:vertical;background:transparent;border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--cream);font-family:var(--body);font-size:1.02rem;line-height:1.5;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{font-size:.8rem;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:.2s}
+.chip:hover{color:var(--cream);border-color:var(--red)}
+.demo-actions{display:flex;align-items:center;gap:14px}
+.mini{width:64px;flex:none;animation:bob 3s ease-in-out infinite}
+.mini-bubble{position:relative;background:var(--cream);color:var(--navy);font-size:.88rem;font-weight:600;padding:9px 13px;border-radius:14px 14px 14px 4px;line-height:1.3}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:30px;font-size:.95rem}
+.empty .big{font-size:2.6rem;margin-bottom:6px}
+.report{display:none;flex-direction:column;gap:12px;animation:rise .5s ease}
+.report.show{display:flex}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.r-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.r-id{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.sev{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em}
+.sev.Critical{background:rgba(255,59,71,.18);color:#FF7A82;border:1px solid rgba(255,59,71,.5)}
+.sev.High{background:rgba(255,140,66,.16);color:#FFA66B;border:1px solid rgba(255,140,66,.45)}
+.sev.Medium{background:rgba(255,200,87,.14);color:var(--yellow);border:1px solid rgba(255,200,87,.4)}
+.sev.Low{background:rgba(61,220,151,.14);color:var(--green);border:1px solid rgba(61,220,151,.4)}
+.r-title{font-family:var(--display);font-size:1.25rem;font-weight:700;line-height:1.2}
+.r-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.r-field{background:var(--navy2);border-radius:12px;padding:10px 12px}
+.r-field label{display:block;font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.r-field div{font-size:.92rem}
+.r-field ol{padding-left:18px;font-size:.92rem}
+.r-full{grid-column:1/-1}
+.copied{color:var(--green);font-size:.85rem;font-weight:600;opacity:0;transition:opacity .3s}
+.copied.on{opacity:1}
+
+/* pricing */
+.toggle{display:inline-flex;background:var(--navy2);border:1px solid var(--line);border-radius:999px;padding:5px;margin-top:26px;position:relative}
+.toggle button{position:relative;z-index:1;background:none;border:0;color:var(--muted);font:600 .92rem var(--body);padding:9px 20px;border-radius:999px;cursor:pointer;transition:color .3s}
+.toggle button.on{color:#fff}
+.toggle .knob{position:absolute;top:5px;bottom:5px;left:5px;border-radius:999px;background:var(--red);transition:all .35s cubic-bezier(.5,1.4,.5,1)}
+.save{font-size:.72rem;background:var(--yellow);color:var(--navy);padding:2px 7px;border-radius:999px;margin-left:6px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+.plan{background:var(--navy2);border:1px solid var(--line);border-radius:26px;padding:34px 30px;display:flex;flex-direction:column;transition:transform .3s}
+.plan:hover{transform:translateY(-6px)}
+.plan.pop{background:linear-gradient(170deg,#2A1236,var(--navy2) 60%);border:1.5px solid var(--red);position:relative;transform:scale(1.04);box-shadow:0 30px 70px -20px rgba(255,59,71,.45)}
+.plan.pop:hover{transform:scale(1.04) translateY(-6px)}
+.badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:.78rem;font-weight:700;padding:6px 14px;border-radius:999px;white-space:nowrap}
+.plan h3{font-family:var(--display);font-size:1.3rem;font-weight:700}
+.plan .for{color:var(--muted);font-size:.9rem;margin:4px 0 20px}
+.price{font-family:var(--display);font-weight:800;font-size:2.6rem;letter-spacing:-.03em;line-height:1}
+.price small{font-family:var(--body);font-size:.9rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.price .cur{font-size:1.1rem;font-weight:700;color:var(--muted);margin-right:4px}
+.plan ul{list-style:none;margin:26px 0 30px;display:grid;gap:11px;flex:1}
+.plan li{display:flex;gap:10px;font-size:.95rem;color:#C9CFEA}
+.plan li::before{content:"✓";color:var(--green);font-weight:700}
+.plan .btn{justify-content:center}
+
+/* how */
+.how{display:grid;grid-template-columns:.85fr 1.15fr;gap:40px;align-items:start}
+.agent{background:var(--navy2);border:1px solid var(--line);border-radius:24px;padding:28px}
+.agent-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.agent-row:last-child{border:0}
+.agent-row .k{font-family:var(--mono);font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);width:90px;flex:none}
+.agent-row .v{font-weight:600}
+.timeline{display:grid;gap:16px}
+.prompt{position:relative;background:var(--navy2);border:1px solid var(--line);border-radius:20px;padding:22px 24px 22px 74px}
+.prompt .n{position:absolute;left:22px;top:22px;width:36px;height:36px;border-radius:12px;background:var(--red);display:grid;place-items:center;font-family:var(--display);font-weight:800}
+.prompt h4{font-family:var(--display);font-size:1.08rem;margin-bottom:8px}
+.prompt p{font-family:var(--mono);font-size:.84rem;color:#C9CFEA;line-height:1.6;background:var(--navy);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+
+/* final cta + footer */
+.final{text-align:center;background:linear-gradient(135deg,var(--red),#C81E3A);border-radius:32px;padding:64px 30px;position:relative;overflow:hidden}
+.final h2{color:#fff}
+.final p{color:rgba(255,255,255,.85);margin-bottom:28px;font-size:1.1rem}
+.final .btn{background:var(--cream);color:var(--navy)}
+.final .spot{position:absolute;width:90px;height:90px;border-radius:50%;background:rgba(0,0,0,.18)}
+footer{padding:46px 0 60px;border-top:1px solid rgba(255,255,255,.06);margin-top:90px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+footer .by{font-weight:600}
+footer .ai{font-family:var(--mono);font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+footer .ai b{color:var(--yellow)}
+
+@media (max-width:900px){
+  .hero .wrap,.demo-box,.how{grid-template-columns:1fr}
+  .features,.plans{grid-template-columns:1fr}
+  .plan.pop{transform:none}.plan.pop:hover{transform:translateY(-6px)}
+  .nav-links{display:none}
+  .mascot-stage{min-height:340px;order:-1}
+  .hero{padding-top:40px}
+  .stats{gap:22px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="glow"><span></span><span></span><span></span></div>
+<div class="grid-bg"></div>
+
+<!-- reusable mascot -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="shell" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FF6B6B"/><stop offset=".6" stop-color="#FF3B47"/><stop offset="1" stop-color="#C81E3A"/></radialGradient>
+    <symbol id="bug" viewBox="0 0 200 210">
+      <g stroke="#14142B" stroke-width="7" stroke-linecap="round" fill="none">
+        <path d="M40 120 L18 110"/><path d="M36 150 L14 156"/><path d="M48 176 L30 194"/>
+        <path d="M160 120 L182 110"/><path d="M164 150 L186 156"/><path d="M152 176 L170 194"/>
+      </g>
+      <ellipse cx="100" cy="140" rx="66" ry="62" fill="url(#shell)"/>
+      <path d="M100 82 L100 200" stroke="#14142B" stroke-width="5"/>
+      <g fill="#14142B"><circle cx="66" cy="120" r="12"/><circle cx="134" cy="120" r="12"/><circle cx="72" cy="166" r="10"/><circle cx="128" cy="166" r="10"/><circle cx="56" cy="146" r="6"/><circle cx="144" cy="146" r="6"/></g>
+      <ellipse cx="72" cy="106" rx="16" ry="8" fill="#fff" opacity=".35" transform="rotate(-30 72 106)"/>
+      <g class="ant"><path d="M84 46 Q72 18 58 14" stroke="#14142B" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="57" cy="14" r="7" fill="#14142B"/></g>
+      <g class="ant r"><path d="M116 46 Q128 18 142 14" stroke="#14142B" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="143" cy="14" r="7" fill="#14142B"/></g>
+      <circle cx="100" cy="76" r="42" fill="#14142B"/>
+      <g class="eyes">
+        <circle cx="84" cy="72" r="12" fill="#fff"/><circle cx="116" cy="72" r="12" fill="#fff"/>
+        <circle cx="87" cy="74" r="6" fill="#14142B"/><circle cx="119" cy="74" r="6" fill="#14142B"/>
+        <circle cx="89" cy="71" r="2" fill="#fff"/><circle cx="121" cy="71" r="2" fill="#fff"/>
+      </g>
+      <ellipse cx="72" cy="92" rx="7" ry="4" fill="#FF7A9A" opacity=".8"/><ellipse cx="128" cy="92" rx="7" ry="4" fill="#FF7A9A" opacity=".8"/>
+      <path d="M88 94 Q100 106 112 94" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a href="#hero" class="logo"><svg><use href="#bug"/></svg>Squashy</a>
+    <div class="nav-links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#how">How we built it</a></div>
+    <div style="display:flex;gap:10px">
+      <button id="installBtn" class="btn btn-ghost btn-sm">⬇ Install app</button>
+      <a href="#demo" class="btn btn-red btn-sm">Try free</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div>
+      <div class="pill"><span class="dot"></span>Made in Sri Lanka · Built for QA teams</div>
+      <h1><span class="strike">Messy notes.</span><br><span class="hl">Jira-ready</span> reports.</h1>
+      <p class="lead">Squashy turns “login broken on iphone 😭” into a clean, structured bug report with steps, severity and environment in about 10 seconds. Your devs will think you hired a QA lead.</p>
+      <div class="cta-row">
+        <a href="#demo" class="btn btn-red">Squash your first bug →</a>
+        <a href="#pricing" class="btn btn-ghost">See pricing</a>
+      </div>
+      <div class="stats">
+        <div><b>~10s</b><span>per report</span></div>
+        <div><b>4</b><span>severity levels, auto-picked</span></div>
+        <div><b>LKR 0</b><span>to get started</span></div>
+      </div>
+    </div>
+    <div class="mascot-stage">
+      <span class="spark" style="top:12%;right:6%">✨</span>
+      <span class="spark" style="bottom:14%;left:4%;animation-delay:-2s">🐛</span>
+      <span class="spark" style="bottom:6%;right:14%;animation-delay:-4s">✅</span>
+      <div class="bubble" id="heroBubble"></div>
+      <svg class="mascot" id="heroMascot" viewBox="0 0 200 210" role="img" aria-label="Squashy the ladybug mascot"><use href="#bug"/></svg>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="eyebrow">Why Squashy</div>
+      <h2>Less typing. Better tickets.</h2>
+      <p class="sub">Testers spend their time finding bugs, not formatting them. Squashy does the paperwork for you.</p>
+    </div>
+    <div class="features">
+      <div class="card reveal"><div class="ico">⚡</div><h3>Instant structured reports</h3><p>Write a note the way you'd say it. Squashy pulls out the title, steps to reproduce, expected vs actual and environment.</p><span class="tag">// note → report in seconds</span></div>
+      <div class="card reveal" style="transition-delay:.1s"><div class="ico">🎯</div><h3>Severity auto-detection</h3><p>Crashes, white screens and payment failures get flagged Critical. Typos stay Low. Your triage meeting just got shorter.</p><span class="tag">// critical · high · medium · low</span></div>
+      <div class="card reveal" style="transition-delay:.2s"><div class="ico">📋</div><h3>One-click Jira export</h3><p>Copy the report as Jira-formatted markup and paste it straight into a ticket. Excel export for test logs is included too.</p><span class="tag">// jira · excel · markdown</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="eyebrow">Live demo · actually works</div>
+      <h2>Give Squashy a bug. Watch it squash.</h2>
+      <p class="sub">Type a messy note, or tap an example. Everything runs in your browser, even offline.</p>
+    </div>
+    <div class="demo-box reveal">
+      <div class="panel">
+        <div class="panel-h"><div class="dots"><i></i><i></i><i></i></div><span>your messy note</span></div>
+        <textarea id="note" placeholder="e.g. checkout button does nothing on samsung chrome, tapped like 5 times, payment never goes"></textarea>
+        <div class="chips">
+          <span class="chip">login broken on iphone after update, white screen</span>
+          <span class="chip">search results load really slow on windows edge</span>
+          <span class="chip">typo on profile page, says 'Recieve'</span>
+          <span class="chip">app crashes when uploading photo on android</span>
+        </div>
+        <div class="demo-actions">
+          <button class="btn btn-red" id="squashBtn">🐞 Squash it</button>
+          <svg class="mini" viewBox="0 0 200 210" aria-hidden="true"><use href="#bug"/></svg>
+          <div class="mini-bubble" id="miniBubble">Feed me a bug!</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span>generated report</span><span id="rState">waiting…</span></div>
+        <div class="empty" id="empty"><div><div class="big">🐞</div>Your clean bug report will appear here.</div></div>
+        <div class="report" id="report">
+          <div class="r-top"><span class="r-id" id="rId"></span><span class="sev" id="rSev"></span></div>
+          <div class="r-title" id="rTitle"></div>
+          <div class="r-grid">
+            <div class="r-field"><label>Component</label><div id="rComp"></div></div>
+            <div class="r-field"><label>Environment</label><div id="rEnv"></div></div>
+            <div class="r-field r-full"><label>Steps to reproduce</label><ol id="rSteps"></ol></div>
+            <div class="r-field"><label>Expected</label><div id="rExp"></div></div>
+            <div class="r-field"><label>Actual</label><div id="rAct"></div></div>
+          </div>
+          <div class="demo-actions"><button class="btn btn-ghost btn-sm" id="copyBtn">📋 Copy as Jira</button><span class="copied" id="copied">Copied! Paste it into Jira ✓</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="head center reveal">
+      <div class="eyebrow">Pricing</div>
+      <h2>Priced for Sri Lankan teams.</h2>
+      <p class="sub">Pay in rupees. Cancel any time. No dollar surprises on your card.</p>
+      <div class="toggle" id="billing"><span class="knob"></span><button class="on" data-cycle="m">Monthly</button><button data-cycle="y">Yearly<span class="save">2 months free</span></button></div>
+    </div>
+    <div class="plans">
+      <div class="plan reveal"><h3>Free</h3><div class="for">For students & solo testers</div>
+        <div class="price"><span class="cur">LKR</span><span data-m="0" data-y="0">0</span><small id="per1"> /month</small></div>
+        <ul><li>10 reports a month</li><li>Severity auto-detection</li><li>Copy as Jira</li><li>Works offline (PWA)</li></ul>
+        <a href="#demo" class="btn btn-ghost">Start free</a></div>
+      <div class="plan pop reveal" style="transition-delay:.1s"><span class="badge">🔥 Most popular</span><h3>Pro</h3><div class="for">For freelance QA engineers</div>
+        <div class="price"><span class="cur">LKR</span><span data-m="2,490" data-y="24,900">2,490</span><small> /month</small></div>
+        <ul><li>Unlimited reports</li><li>Custom report templates</li><li>Jira & Excel export</li><li>Client-ready PDF reports</li><li>Works offline (PWA)</li></ul>
+        <a href="#demo" class="btn btn-red">Go Pro</a></div>
+      <div class="plan reveal" style="transition-delay:.2s"><h3>Team</h3><div class="for">For QA teams up to 10</div>
+        <div class="price"><span class="cur">LKR</span><span data-m="9,990" data-y="99,900">9,990</span><small> /month</small></div>
+        <ul><li>Everything in Pro</li><li>Shared team templates</li><li>Duplicate-bug detection</li><li>Priority support (Sinhala / Tamil / English)</li></ul>
+        <a href="#demo" class="btn btn-ghost">Get Team</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="head reveal">
+      <div class="eyebrow">How we built this</div>
+      <h2>One human. One AI agent. 15 minutes.</h2>
+      <p class="sub">The whole page, including the mascot, the live demo and the installable PWA, was planned and coded by an AI agent from three prompts.</p>
+    </div>
+    <div class="how">
+      <div class="agent reveal">
+        <div class="agent-row"><span class="k">Agent</span><span class="v">Claude (Opus 5.5) by Anthropic</span></div>
+        <div class="agent-row"><span class="k">Role</span><span class="v">Planner, designer & developer</span></div>
+        <div class="agent-row"><span class="k">Stack</span><span class="v">HTML · CSS · vanilla JS · PWA</span></div>
+        <div class="agent-row"><span class="k">Hosting</span><span class="v">Vercel (static)</span></div>
+        <div class="agent-row"><span class="k">Human</span><span class="v">Sadurksan: idea, prompts, QA</span></div>
+      </div>
+      <div class="timeline">
+        <div class="prompt reveal"><span class="n">1</span><h4>The brief</h4><p>“Startup name, landing page with tagline and a button, a mascot that speaks, three features, one interactive element that actually works, pricing in LKR with 3 tiers… Has to be a PWA, hosted on Vercel.”</p></div>
+        <div class="prompt reveal" style="transition-delay:.1s"><span class="n">2</span><h4>The plan</h4><p>“Suggest the model that is going to be used for this and if we can utilise up to 3 Sonnet subagents. Let's use Opus as the planner and orchestrator and plan how.”</p></div>
+        <div class="prompt reveal" style="transition-delay:.2s"><span class="n">3</span><h4>The build</h4><p>“Can you pick the agent and develop by yourself?”</p></div>
+      </div>
+    </div>
+
+    <div class="final reveal" style="margin-top:90px">
+      <span class="spot" style="top:-20px;left:8%"></span><span class="spot" style="bottom:-30px;right:12%;width:120px;height:120px"></span><span class="spot" style="top:30%;right:4%;width:50px;height:50px"></span>
+      <h2>Stop writing bug reports.<br>Start squashing bugs.</h2>
+      <p>Free forever for your first 10 reports a month.</p>
+      <a href="#demo" class="btn">🐞 Try Squashy now</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a href="#hero" class="logo"><svg><use href="#bug"/></svg>Squashy</a>
+    <div class="by">Sadurksan</div>
+    <div class="ai">⚡ <b>Built in 15 minutes with AI</b></div>
+  </div>
+</footer>
+
+<script>
+/* ---------- mascot speech ---------- */
+const heroBubble=document.getElementById('heroBubble');
+let typing;
+function say(el,text,speed=28){
+  clearInterval(typing);el.style.animation='none';el.offsetHeight;el.style.animation='';
+  let i=0;el.innerHTML='<span class="caret"></span>';
+  typing=setInterval(()=>{i++;el.innerHTML=text.slice(0,i)+'<span class="caret"></span>';if(i>=text.length)clearInterval(typing)},speed);
+}
+const quotes=["Ayubowan! Got bugs? I eat them for breakfast 🐞","Psst… scroll down and feed me a bug 👇","I have 6 spots and 0 tolerance for messy tickets.","Tap me again. I dare you. 😄","QA engineers are my favourite humans ❤️"];
+let q=0;
+setTimeout(()=>say(heroBubble,quotes[0]),600);
+const hm=document.getElementById('heroMascot');
+hm.addEventListener('click',()=>{q=(q+1)%quotes.length;say(heroBubble,quotes[q]);hm.classList.remove('jiggle');void hm.offsetWidth;hm.classList.add('jiggle')});
+hm.addEventListener('animationend',e=>{if(e.animationName==='jiggle')hm.classList.remove('jiggle')});
+
+/* ---------- scroll reveal ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ---------- bug report generator ---------- */
+const $=id=>document.getElementById(id);
+const note=$('note'),mini=$('miniBubble');
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{note.value=c.textContent;squash()});
+$('squashBtn').onclick=squash;
+note.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))squash()});
+
+const find=(t,map,def)=>{for(const[k,v]of map)if(k.test(t))return v;return def};
+const devices=[[/iphone|ios/,'iPhone (iOS)'],[/ipad/,'iPad (iPadOS)'],[/samsung|android|pixel|redmi|huawei/,'Android'],[/mac|macbook/,'macOS'],[/windows|pc|laptop/,'Windows'],[/linux/,'Linux']];
+const browsers=[[/chrome/,'Chrome'],[/safari/,'Safari'],[/firefox/,'Firefox'],[/edge/,'Edge'],[/opera/,'Opera']];
+const comps=[[/login|log in|sign in|signin|password/,'Login'],[/sign ?up|register/,'Sign-up'],[/checkout|payment|pay\b|card|cart/,'Checkout & Payments'],[/search/,'Search'],[/upload|photo|image|file/,'File Upload'],[/profile|account|settings/,'Profile'],[/dashboard|home/,'Dashboard'],[/notification|email|sms|otp/,'Notifications'],[/report|export|excel|pdf/,'Reports & Export']];
+const sevRules=[[/crash|white screen|blank screen|data loss|lost data|payment|security|freez|can'?t login|cannot login|never goes/,'Critical'],[/broken|not working|doesn'?t work|does nothing|fail|error|cannot|can'?t|unable|stuck|404|500/,'High'],[/slow|lag|wrong|incorrect|misalign|overlap|delay/,'Medium'],[/typo|spelling|color|colour|font|spacing|text|label/,'Low']];
+const reactions={Critical:"Yikes! That's a big one. Flagged Critical 🚨",High:"Squashed! High priority, devs won't like this 😬",Medium:"Got it. Medium bug, neatly packed 📦",Low:"Tiny bug, tiny squash. Low severity 🌱"};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+function squash(){
+  const raw=note.value.trim();
+  if(!raw){mini.textContent="Hmm, I need a bug to eat first 🤔";note.focus();return}
+  const t=raw.toLowerCase();
+  const device=find(t,devices,'Web (desktop)'),browser=find(t,browsers,device.includes('iOS')?'Safari':device==='Android'?'Chrome':'Chrome');
+  const comp=find(t,comps,'General UI'),sev=find(t,sevRules,'Medium');
+  const afterUpdate=/after (the )?update|new version|latest version/.test(t);
+  const clean=cap(raw.replace(/\s+/g,' ').replace(/[.!]+$/,''));
+  const short=clean.length>64?clean.slice(0,61).replace(/\s\S*$/,'')+'…':clean;
+  const steps=[`Open the app on ${device} using ${browser}`];
+  if(afterUpdate)steps.push('Update to the latest app version');
+  steps.push(`Navigate to the ${comp} area`);
+  const tries=t.match(/(\d+)\s*times/);
+  steps.push(`Perform the action described${tries?` (repeat ${tries[1]} times)`:''}`);
+  steps.push('Observe the result');
+  const r={id:'SQ-'+Math.floor(1000+Math.random()*9000),sev,title:`[${comp}] ${short}`,comp,env:`${device} · ${browser}`,steps,exp:`${comp} works as intended with no errors or visual defects.`,act:clean+'.'};
+  window._r=r;
+  $('rId').textContent=r.id;const s=$('rSev');s.textContent=sev;s.className='sev '+sev;
+  $('rTitle').textContent=r.title;$('rComp').textContent=comp;$('rEnv').textContent=r.env;
+  $('rSteps').innerHTML=steps.map(x=>`<li>${x.replace(/</g,'&lt;')}</li>`).join('');
+  $('rExp').textContent=r.exp;$('rAct').textContent=r.act;
+  $('empty').style.display='none';const rep=$('report');rep.classList.remove('show');void rep.offsetWidth;rep.classList.add('show');
+  $('rState').textContent='✓ generated';
+  mini.textContent=reactions[sev];
+  say(heroBubble,reactions[sev]);
+}
+$('copyBtn').onclick=async()=>{
+  const r=window._r;if(!r)return;
+  const txt=`h3. ${r.title}\n*Severity:* ${r.sev}\n*Component:* ${r.comp}\n*Environment:* ${r.env}\n\n*Steps to reproduce:*\n${r.steps.map(s=>'# '+s).join('\n')}\n\n*Expected:* ${r.exp}\n*Actual:* ${r.act}\n\n_Generated by Squashy 🐞_`;
+  try{await navigator.clipboard.writeText(txt)}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+  const c=$('copied');c.classList.add('on');setTimeout(()=>c.classList.remove('on'),2200);
+};
+
+/* ---------- pricing toggle ---------- */
+const bill=$('billing'),knob=bill.querySelector('.knob');
+function setKnob(b){knob.style.left=b.offsetLeft+'px';knob.style.width=b.offsetWidth+'px'}
+bill.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  bill.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');setKnob(b);
+  const y=b.dataset.cycle==='y';
+  document.querySelectorAll('.price [data-m]').forEach(p=>p.textContent=y?p.dataset.y:p.dataset.m);
+  document.querySelectorAll('.price small').forEach(s=>s.textContent=y?' /year':' /month');
+});
+addEventListener('load',()=>setKnob(bill.querySelector('.on')));
+addEventListener('resize',()=>setKnob(bill.querySelector('.on')));
+
+/* ---------- PWA ---------- */
+let deferred;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='inline-flex'});
+$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').style.display='none'};
+addEventListener('appinstalled',()=>say(heroBubble,"Yay, I live on your home screen now! 🏠"));
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
